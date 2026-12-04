@@ -1,4 +1,25 @@
+<div align="center">
+
+<img src="iBlox/Assets.xcassets/AppIcon.appiconset/icon-1024.png" width="128" alt="iBlox icon">
+
 # iBlox
+
+**Roblox Studio in your pocket.** Build and publish Roblox experiences from your iPhone or iPad.
+
+[![Build](https://img.shields.io/github/actions/workflow/status/Mattia17git/iBlox/build.yml?branch=main&style=for-the-badge&label=build)](https://github.com/Mattia17git/iBlox/actions/workflows/build.yml)
+[![Stars](https://img.shields.io/github/stars/Mattia17git/iBlox?style=for-the-badge&color=335FFF)](https://github.com/Mattia17git/iBlox/stargazers)
+[![License](https://img.shields.io/github/license/Mattia17git/iBlox?style=for-the-badge&color=3FBF6F)](LICENSE)
+
+![iOS](https://img.shields.io/badge/iOS-17%2B-000000?style=for-the-badge&logo=apple&logoColor=white)
+![Swift](https://img.shields.io/badge/Swift-5-F05138?style=for-the-badge&logo=swift&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/SwiftUI-SceneKit-1B1C1F?style=for-the-badge)
+![Last commit](https://img.shields.io/github/last-commit/Mattia17git/iBlox?style=for-the-badge&color=FF8E3C)
+
+[Features](#features) · [Publishing](#publishing-to-roblox) · [Building](#building) · [Download](https://github.com/Mattia17git/iBlox/actions/workflows/build.yml)
+
+</div>
+
+---
 
 A Roblox experience editor for **iPhone and iPad**, with an interface modeled on Roblox Studio (dark theme, ribbon, Explorer, Properties, Output, Toolbox) adapted for touch.
 
@@ -75,6 +96,21 @@ iBlox/
 - Terrain, MeshPart and Unions are kept in the file but drawn as plain blocks.
 - The Creator Store is not available: the Toolbox inserts basic objects.
 
+## Star History
+
+<a href="https://star-history.com/#Mattia17git/iBlox&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Mattia17git/iBlox&type=Date&theme=dark" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Mattia17git/iBlox&type=Date" />
+  </picture>
+</a>
+
 ## License
 
 MIT, see `LICENSE`.
+
+<div align="center">
+
+If you like iBlox, leave a star ⭐
+
+</div>

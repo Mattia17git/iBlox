@@ -15,7 +15,7 @@
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-SceneKit-1B1C1F?style=for-the-badge)
 ![Last commit](https://img.shields.io/github/last-commit/Mattia17git/iBlox?style=for-the-badge&color=FF8E3C)
 
-[Features](#features) · [Publishing](#publishing-to-roblox) · [Building](#building) · [Download](https://github.com/Mattia17git/iBlox/actions/workflows/build.yml)
+[Features](#features) · [Publishing](#publishing-to-roblox) · [Building](#building) · [Download](https://github.com/Mattia17git/iBlox/releases/latest)
 
 </div>
 

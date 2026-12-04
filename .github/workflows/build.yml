@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -43,6 +46,18 @@ jobs:
         with:
           name: iBlox-unsigned-ipa
           path: iBlox-unsigned.ipa
+
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: iBlox v1.0.${{ github.run_number }}
+          body: |
+            Unsigned IPA built from ${{ github.sha }}.
+            Install it with Sideloadly or AltStore using your Apple ID.
+          files: iBlox-unsigned.ipa
+          make_latest: true
 
       - uses: actions/upload-artifact@v4
         if: failure()

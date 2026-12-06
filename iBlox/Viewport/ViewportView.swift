@@ -797,8 +797,12 @@ final class ViewportCoordinator: NSObject, ViewportController, UIGestureRecogniz
                 do {
                     let avatar = try await AvatarLoader.load(userId: userId)
                     guard let self, let session, self.playSession === session else { return }
-                    session.useAvatar(avatar)
-                    self.editor.log("Avatar loaded", level: .success, context: "Test")
+                    session.useAvatar(avatar.node, limbs: avatar.limbs)
+                    if avatar.skipped > 0 {
+                        self.editor.log("Avatar loaded: \(avatar.loaded) items, \(avatar.skipped) not available outside Roblox (newer or 3D items)", level: .warning, context: "Test")
+                    } else {
+                        self.editor.log("Avatar loaded: \(avatar.loaded) items", level: .success, context: "Test")
+                    }
                 } catch {
                     self?.editor.log("Couldn't load your avatar: \(error.localizedDescription)", level: .warning, context: "Test")
                 }

@@ -46,7 +46,7 @@ enum RobloxAssetImages {
         guard !loading.contains(id), !failed.contains(id) else { return }
         loading.insert(id)
         Task { @MainActor in
-            let data = await fetch(id)
+            let data = await thumbnailData(id)
             loading.remove(id)
             guard let data, let img = UIImage(data: data) else { failed.insert(id); return }
             try? data.write(to: file, options: .atomic)
@@ -56,7 +56,7 @@ enum RobloxAssetImages {
         }
     }
 
-    private static func fetch(_ id: Int64) async -> Data? {
+    static func thumbnailData(_ id: Int64) async -> Data? {
         let url = URL(string: "https://thumbnails.roblox.com/v1/assets?assetIds=\(id)&returnPolicy=PlaceHolder&size=420x420&format=Png&isCircular=false")!
         for attempt in 0..<5 {
             guard let (data, _) = try? await RobloxAPI.session.data(from: url),

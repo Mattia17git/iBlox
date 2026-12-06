@@ -40,9 +40,9 @@ enum RobloxRig {
         return img
     }
 
-    private static func faceMaterial() -> SCNMaterial {
+    private static func faceMaterial(_ image: UIImage? = nil) -> SCNMaterial {
         let m = SCNMaterial()
-        m.diffuse.contents = faceImage()
+        m.diffuse.contents = image ?? faceImage()
         m.lightingModel = .blinn
         m.isDoubleSided = false
         m.writesToDepthBuffer = false
@@ -59,7 +59,7 @@ enum RobloxRig {
         return n
     }
 
-    static func curvedFaceNode(radius: CGFloat, height: CGFloat, arcWidth: CGFloat) -> SCNNode {
+    static func curvedFaceNode(radius: CGFloat, height: CGFloat, arcWidth: CGFloat, image: UIImage? = nil) -> SCNNode {
         let columns = 24
         let span = Float(arcWidth / radius)
         let r = Float(radius), h = Float(height) / 2
@@ -84,14 +84,14 @@ enum RobloxRig {
         let g = SCNGeometry(sources: [SCNGeometrySource(vertices: verts), SCNGeometrySource(normals: norms),
                                       SCNGeometrySource(textureCoordinates: uvs)],
                             elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
-        g.materials = [faceMaterial()]
+        g.materials = [faceMaterial(image)]
         let n = SCNNode(geometry: g)
         n.name = "face"
         n.renderingOrder = 10
         return n
     }
 
-    static func headNode(diameter: CGFloat, height: CGFloat, material: SCNMaterial, face: Bool) -> SCNNode {
+    static func headNode(diameter: CGFloat, height: CGFloat, material: SCNMaterial, face: Bool, faceImage: UIImage? = nil) -> SCNNode {
         let root = SCNNode()
         root.name = "head"
         let r = diameter / 2
@@ -110,7 +110,7 @@ enum RobloxRig {
             root.addChildNode(n)
         }
         if face {
-            root.addChildNode(curvedFaceNode(radius: r + 0.012, height: height, arcWidth: diameter))
+            root.addChildNode(curvedFaceNode(radius: r + 0.012, height: height, arcWidth: diameter, image: faceImage))
         }
         return root
     }

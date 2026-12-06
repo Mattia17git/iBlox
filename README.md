@@ -35,7 +35,7 @@ A Roblox experience editor for **iPhone and iPad**, with an interface modeled on
 - **Explorer** with the standard services, drag and drop to reparent, context menu (Insert Object, Rename, Duplicate, Group...).
 - **Properties** you can edit (Position, Orientation, Size, Color, Material, Anchored...). Unknown properties are preserved.
 - **Luau script editor** with syntax highlighting, line numbers, auto-indent and a symbol bar above the keyboard.
-- **Play mode with your real avatar**: walk around your place with a mobile thumbstick and jump button, third-person camera (drag to orbit, pinch to zoom). Signed in, you play as your actual Roblox avatar; otherwise as Player1 with the classic Roblox R6 dummy. Unanchored parts fall with physics. Scripts run on Roblox servers after publishing.
+- **Play mode with your real avatar**: walk around your place with a mobile thumbstick and jump button, third-person camera (drag to orbit, pinch to zoom). Signed in, your avatar is rebuilt from your public Roblox data (body colors, classic shirt, pants, t-shirt, face, hats and hair as real 3D meshes); otherwise you play as Player1 with the classic Roblox R6 dummy. Unanchored parts fall with physics. Scripts run on Roblox servers after publishing.
 - **Fast building**: quick bar to place Blocks, Spheres, Cylinders, Wedges and Spawns by tapping any surface (snapped to the grid and to the face you tap), drag selected parts across surfaces, long-press and drag for box selection, Multi toggle for multi-select.
 - **Real publishing** to Roblox through the official **Open Cloud Place Publishing** API.
 - **.rbxlx import/export**: open places exported from Studio desktop and send them back.
@@ -91,6 +91,8 @@ iBlox/
 ```
 
 ## Known limitations
+
+- Avatars: newer catalog items, layered clothing, dynamic heads and body bundles can't be downloaded without a Roblox login, so they are skipped.
 
 - No local Luau runtime: scripts run on Roblox after publishing.
 - Binary `.rbxl` files are not supported (use `.rbxlx`).

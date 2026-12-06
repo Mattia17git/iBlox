@@ -77,10 +77,12 @@ final class PlaySession {
         updateCamera()
     }
 
-    func useAvatar(_ avatar: SCNNode) {
+    func useAvatar(_ avatar: SCNNode, limbs newLimbs: RobloxRig.Limbs?) {
         guard !avatarLoaded else { return }
         avatarLoaded = true
-        limbs = nil
+        limbs = newLimbs
+        visual.position = SCNVector3Zero
+        visual.eulerAngles = SCNVector3Zero
         visual.childNodes.forEach { $0.removeFromParentNode() }
         visual.addChildNode(avatar)
     }

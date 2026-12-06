@@ -99,27 +99,29 @@ enum SceneBuilder {
         switch inst.shape {
         case .block:
             let box = SCNBox(width: sx, height: sy, length: sz, chamferRadius: 0)
-            if let top = topMaterial(for: inst, base: mat) {
-                box.materials = [mat, mat, mat, mat, top, mat]
-            } else {
-                box.materials = [mat]
-            }
+            let front = textured(mat, inst, u: size.x, v: size.y)
+            let side = textured(mat, inst, u: size.z, v: size.y)
+            let flat = textured(mat, inst, u: size.x, v: size.z)
+            let top = topMaterial(for: inst, base: flat) ?? flat
+            box.materials = [front, side, front, side, top, flat]
             geoNode.geometry = box
         case .ball:
             let r = min(sx, sy, sz) / 2
             let s = SCNSphere(radius: r)
             s.segmentCount = 32
-            s.materials = [mat]
+            let d = Double(r) * 2
+            s.materials = [textured(mat, inst, u: d * .pi, v: d * .pi / 2)]
             geoNode.geometry = s
         case .cylinder:
             let c = SCNCylinder(radius: min(sy, sz) / 2, height: sx)
             c.radialSegmentCount = 32
-            c.materials = [mat]
+            let d = Double(min(sy, sz))
+            c.materials = [textured(mat, inst, u: d * .pi, v: size.x)]
             geoNode.geometry = c
             geoNode.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
         case .wedge, .cornerWedge:
             let w = wedgeGeometry(Float(sx), Float(sy), Float(sz))
-            w.materials = [mat]
+            w.materials = [textured(mat, inst, u: 1, v: 1)]
             geoNode.geometry = w
         }
 
@@ -178,6 +180,19 @@ enum SceneBuilder {
         return m
     }
 
+    static func textured(_ base: SCNMaterial, _ inst: Instance, u: Double, v: Double) -> SCNMaterial {
+        guard let img = MaterialTextures.tinted(inst.material, color: inst.color) else { return base }
+        let m = base.copy() as! SCNMaterial
+        let tile = MaterialTextures.studsPerTile(inst.material)
+        m.diffuse.contents = img
+        m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(max(u / tile, 0.01)), Float(max(v / tile, 0.01)), 1)
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .repeat
+        m.diffuse.mipFilter = .linear
+        m.diffuse.maxAnisotropy = 16
+        return m
+    }
+
     static func topMaterial(for inst: Instance, base: SCNMaterial) -> SCNMaterial? {
         guard let tex = inst.children.first(where: { $0.className == "Texture" }) else { return nil }
         let studs = tex["StudsPerTileU"]?.numberValue ?? 8
@@ -189,6 +204,7 @@ enum SceneBuilder {
         top.diffuse.wrapS = .repeat
         top.diffuse.wrapT = .repeat
         top.diffuse.mipFilter = .linear
+        top.diffuse.maxAnisotropy = 16
         return top
     }
 
@@ -196,14 +212,24 @@ enum SceneBuilder {
     static func checkerImage(color: Color3, darken: Double) -> UIImage {
         let key = "\(color.packed)-\(darken)"
         if let c = checkerCache[key] { return c }
-        let base = uiColor(color)
-        let k = CGFloat(1 - darken * 0.55)
-        let dark = UIColor(red: CGFloat(color.r) * k, green: CGFloat(color.g) * k, blue: CGFloat(color.b) * k, alpha: 1)
-        let img = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { ctx in
-            base.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        func shaded(_ k: Double) -> UIColor {
+            UIColor(red: CGFloat(min(1, color.r * k)), green: CGFloat(min(1, color.g * k)), blue: CGFloat(min(1, color.b * k)), alpha: 1)
+        }
+        let light = shaded(1.08)
+        let dark = shaded(1 - max(0.18, darken))
+        let line = shaded(0.68)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256), format: format).image { ctx in
+            light.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
             dark.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
-            ctx.fill(CGRect(x: 32, y: 32, width: 32, height: 32))
+            ctx.fill(CGRect(x: 0, y: 0, width: 128, height: 128))
+            ctx.fill(CGRect(x: 128, y: 128, width: 128, height: 128))
+            line.setFill()
+            for i in [0, 128] {
+                ctx.fill(CGRect(x: i, y: 0, width: 3, height: 256))
+                ctx.fill(CGRect(x: 0, y: i, width: 256, height: 3))
+            }
         }
         checkerCache[key] = img
         return img
@@ -218,10 +244,19 @@ enum SceneBuilder {
 
         var verts: [SIMD3<Float>] = []
         var norms: [SIMD3<Float>] = []
+        var uvs: [CGPoint] = []
+        func uv(_ p: SIMD3<Float>, _ n: SIMD3<Float>) -> CGPoint {
+            if abs(n.x) > 0.5 { return CGPoint(x: CGFloat(p.z), y: CGFloat(-p.y)) }
+            if abs(n.y) > 0.99 { return CGPoint(x: CGFloat(p.x), y: CGFloat(p.z)) }
+            if abs(n.z) > 0.99 { return CGPoint(x: CGFloat(p.x), y: CGFloat(-p.y)) }
+            return CGPoint(x: CGFloat(p.x), y: CGFloat(-(p.y * abs(n.z) + p.z * abs(n.y))))
+        }
         func tri(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ n: SIMD3<Float>) {
             let cr = simd_cross(b - a, c - a)
-            if simd_dot(cr, n) >= 0 { verts += [a, b, c] } else { verts += [a, c, b] }
+            let ordered = simd_dot(cr, n) >= 0 ? [a, b, c] : [a, c, b]
+            verts += ordered
             norms += [n, n, n]
+            uvs += ordered.map { uv($0, n) }
         }
         func quad(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, _ n: SIMD3<Float>) {
             tri(a, b, c, n); tri(a, c, d, n)
@@ -234,9 +269,10 @@ enum SceneBuilder {
 
         let vSrc = SCNGeometrySource(vertices: verts.map { SCNVector3($0.x, $0.y, $0.z) })
         let nSrc = SCNGeometrySource(normals: norms.map { SCNVector3($0.x, $0.y, $0.z) })
+        let tSrc = SCNGeometrySource(textureCoordinates: uvs)
         let idx = (0..<Int32(verts.count)).map { $0 }
         let el = SCNGeometryElement(indices: idx, primitiveType: .triangles)
-        return SCNGeometry(sources: [vSrc, nSrc], elements: [el])
+        return SCNGeometry(sources: [vSrc, nSrc, tSrc], elements: [el])
     }
 
     static func selectionBox(size: Vec3) -> SCNNode {

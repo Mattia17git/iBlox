@@ -76,7 +76,7 @@ enum SceneBuilder {
 
     static func signature(_ inst: Instance) -> String {
         let s = inst.size
-        let tex = inst.children.first { $0.className == "Texture" || $0.className == "Decal" } != nil
+        let tex = inst.children.first { $0.className == "Texture" || $0.className == "Decal" || $0.className == "SpecialMesh" } != nil
         let light = inst.children.first { ($0.className == "PointLight" || $0.className == "SpotLight") && ($0["Enabled"]?.boolValue ?? true) }
         let lightSig = light.map { "\($0["Range"]?.numberValue ?? 8)-\($0["Brightness"]?.numberValue ?? 1)-\($0.className)" } ?? "-"
         return "\(inst.shape.rawValue)|\(s.x)|\(s.y)|\(s.z)|\(inst.color.packed)|\(inst.material.rawValue)|\(inst.transparency)|\(tex)|\(lightSig)|\(inst["TopSurface"]?.tokenValue ?? 0)"
@@ -95,6 +95,7 @@ enum SceneBuilder {
         let sx = CGFloat(max(size.x, 0.001)), sy = CGFloat(max(size.y, 0.001)), sz = CGFloat(max(size.z, 0.001))
         let mat = material(for: inst)
         geoNode.eulerAngles = SCNVector3Zero
+        geoNode.childNodes.forEach { $0.removeFromParentNode() }
 
         switch inst.shape {
         case .block:
@@ -123,6 +124,23 @@ enum SceneBuilder {
             let w = wedgeGeometry(Float(sx), Float(sy), Float(sz))
             w.materials = [textured(mat, inst, u: 1, v: 1)]
             geoNode.geometry = w
+        }
+
+        let hasFace = inst.children.contains {
+            $0.className == "Decal" && ($0["Texture"]?.stringValue ?? "").contains("face") && ($0["Face"]?.tokenValue ?? 5) == 5
+        }
+        if let mesh = inst.children.first(where: { $0.className == "SpecialMesh" }), (mesh["MeshType"]?.tokenValue ?? 0) == 0 {
+            let scale = mesh["Scale"]?.vector3Value ?? Vec3(x: 1, y: 1, z: 1)
+            geoNode.geometry = nil
+            geoNode.eulerAngles = SCNVector3Zero
+            let head = RobloxRig.headNode(diameter: CGFloat(min(size.x, size.z) * scale.x),
+                                          height: CGFloat(size.y * scale.y),
+                                          material: textured(mat, inst, u: 4, v: 2), face: hasFace)
+            geoNode.addChildNode(head)
+        } else if hasFace && inst.shape == .block {
+            let f = RobloxRig.faceNode(width: min(sx, sy) * 0.8)
+            f.position = SCNVector3(0, 0, -Float(sz / 2) - 0.01)
+            geoNode.addChildNode(f)
         }
 
         node.childNode(withName: "light", recursively: false)?.removeFromParentNode()

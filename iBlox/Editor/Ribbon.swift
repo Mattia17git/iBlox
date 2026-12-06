@@ -305,30 +305,3 @@ struct RibbonTools: View {
         .padding(.horizontal, 12)
     }
 }
-
-enum DummyBuilder {
-    static func make() -> Instance {
-        let model = Instance("Model", name: "Dummy")
-        func part(_ name: String, _ size: Vec3, _ pos: Vec3, _ color: Color3) -> Instance {
-            let p = ClassInfo.make(className: "Part")
-            p.name = name
-            p.size = size
-            p.cframe = CFrame(position: pos)
-            p.color = color
-            return p
-        }
-        let skin = Color3(r8: 234, g8: 184, b8: 146)
-        let shirt = Color3(r8: 13, g8: 105, b8: 172)
-        let pants = Color3(r8: 40, g8: 127, b8: 71)
-        let head = part("Head", Vec3(x: 2, y: 1, z: 1), Vec3(x: 0, y: 4.5, z: 0), skin)
-        model.addChild(head)
-        model.addChild(part("Torso", Vec3(x: 2, y: 2, z: 1), Vec3(x: 0, y: 3, z: 0), shirt))
-        model.addChild(part("Left Arm", Vec3(x: 1, y: 2, z: 1), Vec3(x: -1.5, y: 3, z: 0), skin))
-        model.addChild(part("Right Arm", Vec3(x: 1, y: 2, z: 1), Vec3(x: 1.5, y: 3, z: 0), skin))
-        model.addChild(part("Left Leg", Vec3(x: 1, y: 2, z: 1), Vec3(x: -0.5, y: 1, z: 0), pants))
-        model.addChild(part("Right Leg", Vec3(x: 1, y: 2, z: 1), Vec3(x: 0.5, y: 1, z: 0), pants))
-        let hum = Instance("Humanoid")
-        model.addChild(hum)
-        return model
-    }
-}

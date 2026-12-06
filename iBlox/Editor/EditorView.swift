@@ -34,6 +34,7 @@ struct EditorContainer: View {
 struct EditorView: View {
     @ObservedObject var editor: EditorState
     @EnvironmentObject var store: ProjectStore
+    @EnvironmentObject var account: AccountStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var showPublish = false
@@ -67,11 +68,15 @@ struct EditorView: View {
                             if let sid = editor.activeScript, let s = editor.instance(sid) {
                                 ScriptEditorView(editor: editor, script: s).id(sid)
                             }
-                            if !wide && editor.activeScript == nil {
+                            if !wide && editor.activeScript == nil && !editor.playing {
                                 compactButtons
                             }
                             if editor.playing {
+                                PlayControlsOverlay(input: editor.playInput, playerName: editor.playerName)
                                 PlayBadge().padding(10).frame(maxWidth: .infinity, alignment: .top)
+                            } else if editor.activeScript == nil {
+                                QuickBuildBar(editor: editor)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                             }
                         }
                         if editor.showOutput {
@@ -126,6 +131,10 @@ struct EditorView: View {
             if phase != .active && editor.dirty { save() }
         }
         .statusBarHidden(true)
+        .onAppear {
+            editor.playerName = account.isSignedIn ? account.username : "Player1"
+            editor.playerUserId = account.isSignedIn ? account.userId : 0
+        }
         .persistentSystemOverlays(.hidden)
     }
 

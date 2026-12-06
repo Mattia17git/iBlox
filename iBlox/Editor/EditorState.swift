@@ -57,6 +57,11 @@ final class EditorState: ObservableObject {
     @Published var playing = false
     @Published var dirty = false
     @Published var renaming: UUID?
+    @Published var multiSelect = false
+    @Published var placing: InsertableClass?
+    let playInput = PlayInput()
+    var playerName = "Player1"
+    var playerUserId: Int64 = 0
 
     private var undoStack: [Instance] = []
     private var redoStack: [Instance] = []
@@ -144,6 +149,16 @@ final class EditorState: ObservableObject {
         dirty = true
     }
 
+    func place(_ cls: InsertableClass, at position: Vec3) {
+        insert(ClassInfo.make(cls), at: position)
+    }
+
+    func selectMany(_ ids: [UUID], additive: Bool) {
+        var result = additive ? selection : []
+        for id in ids where !result.contains(id) { result.append(id) }
+        selection = result
+    }
+
     func select(_ id: UUID?, additive: Bool = false) {
         guard let id else { if !additive { selection = [] }; return }
         if additive {
@@ -170,7 +185,7 @@ final class EditorState: ObservableObject {
         insert(inst)
     }
 
-    func insert(_ inst: Instance) {
+    func insert(_ inst: Instance, at position: Vec3? = nil) {
         checkpoint()
         let parent: Instance
         if inst.isBasePart || ["Model", "Folder"].contains(inst.className) {
@@ -185,7 +200,7 @@ final class EditorState: ObservableObject {
             parent = target
         }
         if inst.isBasePart {
-            let pos = viewport?.insertionPoint(forSize: inst.size) ?? Vec3(x: 0, y: inst.size.y / 2, z: 0)
+            let pos = position ?? viewport?.insertionPoint(forSize: inst.size) ?? Vec3(x: 0, y: inst.size.y / 2, z: 0)
             var cf = inst.cframe
             cf.position = pos
             inst.cframe = cf
@@ -350,8 +365,11 @@ final class EditorState: ObservableObject {
 
     func togglePlay() {
         playing.toggle()
+        playInput.move = .zero
+        playInput.jump = false
         if playing {
             selection = []
+            placing = nil
             log("Test started: physics on (unanchored parts fall).", context: "Test")
             let scripts = game.descendants.filter(\.isScript).count
             if scripts > 0 {

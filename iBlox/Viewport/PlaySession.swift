@@ -213,6 +213,6 @@ final class PlaySession {
             eye = p + simd_normalize(target - p) * 0.4
         }
         camera.simdPosition = eye
-        camera.simdLook(at: target)
+        camera.simdLook(at: target, up: SIMD3(0, 1, 0), localFront: SIMD3(0, 0, -1))
     }
 }

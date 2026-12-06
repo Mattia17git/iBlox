@@ -106,7 +106,9 @@ final class ViewportCoordinator: NSObject, ViewportController, UIGestureRecogniz
         v.defaultCameraController.minimumVerticalAngle = -89
         v.cameraControlConfiguration.rotationSensitivity = 0.6
         v.cameraControlConfiguration.panSensitivity = 0.8
-        cameraGestures = v.gestureRecognizers ?? []
+        cameraGestures = (v.gestureRecognizers ?? []).filter { !($0 is UIRotationGestureRecognizer) }
+        for g in v.gestureRecognizers ?? [] where g is UIRotationGestureRecognizer { g.isEnabled = false }
+        NotificationCenter.default.addObserver(self, selector: #selector(assetImageLoaded), name: .robloxAssetImageLoaded, object: nil)
 
         gizmo.name = "gizmo"
         scene.rootNode.addChildNode(gizmo)
@@ -156,7 +158,21 @@ final class ViewportCoordinator: NSObject, ViewportController, UIGestureRecogniz
         return v
     }
 
+    @objc private func assetImageLoaded() {
+        guard scnView != nil, !editor.playing else { return }
+        lastRevision = -1
+        syncIfNeeded(force: true)
+    }
+
+    private func levelEditorCamera() {
+        let target = scnView.defaultCameraController.target.simd
+        let pos = camera.simdWorldPosition
+        guard simd_length(SIMD2(pos.x - target.x, pos.z - target.z)) > 0.01 else { return }
+        camera.simdLook(at: target, up: SIMD3(0, 1, 0), localFront: SIMD3(0, 0, -1))
+    }
+
     func teardown() {
+        NotificationCenter.default.removeObserver(self)
         displayLink?.invalidate()
         displayLink = nil
         playSession?.teardown()
@@ -727,7 +743,7 @@ final class ViewportCoordinator: NSObject, ViewportController, UIGestureRecogniz
         SCNTransaction.begin()
         SCNTransaction.animationDuration = 0.35
         pov.simdPosition = center + dir * radius * 2.6
-        pov.simdLook(at: center)
+        pov.simdLook(at: center, up: SIMD3(0, 1, 0), localFront: SIMD3(0, 0, -1))
         SCNTransaction.commit()
         scnView.defaultCameraController.target = SCNVector3(center.x, center.y, center.z)
     }
@@ -765,6 +781,7 @@ final class ViewportCoordinator: NSObject, ViewportController, UIGestureRecogniz
         let session = PlaySession(scene: scene, input: editor.playInput, spawn: spawnPoint(),
                                   gravity: gravity, playerName: editor.playerName)
         playSession = session
+        scnView.defaultCameraController.stopInertia()
         cameraGestures.forEach { $0.isEnabled = false }
         playPan.isEnabled = true
         playPinch.isEnabled = true
@@ -797,6 +814,7 @@ final class ViewportCoordinator: NSObject, ViewportController, UIGestureRecogniz
         playPinch.isEnabled = false
         cameraGestures.forEach { $0.isEnabled = true }
         scnView.pointOfView = camera
+        levelEditorCamera()
         scnView.rendersContinuously = false
         scnView.isPlaying = false
         lastRevision = -1

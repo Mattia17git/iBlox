@@ -79,7 +79,7 @@ enum SceneBuilder {
         let tex = inst.children.first { $0.className == "Texture" || $0.className == "Decal" || $0.className == "SpecialMesh" } != nil
         let light = inst.children.first { ($0.className == "PointLight" || $0.className == "SpotLight") && ($0["Enabled"]?.boolValue ?? true) }
         let lightSig = light.map { "\($0["Range"]?.numberValue ?? 8)-\($0["Brightness"]?.numberValue ?? 1)-\($0.className)" } ?? "-"
-        return "\(inst.shape.rawValue)|\(s.x)|\(s.y)|\(s.z)|\(inst.color.packed)|\(inst.material.rawValue)|\(inst.transparency)|\(tex)|\(lightSig)|\(inst["TopSurface"]?.tokenValue ?? 0)"
+        return "\(inst.shape.rawValue)|\(s.x)|\(s.y)|\(s.z)|\(inst.color.packed)|\(inst.material.rawValue)|\(inst.transparency)|\(tex)|\(lightSig)|\(inst["TopSurface"]?.tokenValue ?? 0)|\(tex ? RobloxAssetImages.version : 0)"
     }
 
     private static let sigTable = NSMapTable<SCNNode, NSString>.weakToStrongObjects()
@@ -103,8 +103,7 @@ enum SceneBuilder {
             let front = textured(mat, inst, u: size.x, v: size.y)
             let side = textured(mat, inst, u: size.z, v: size.y)
             let flat = textured(mat, inst, u: size.x, v: size.z)
-            let top = topMaterial(for: inst, base: flat) ?? flat
-            box.materials = [front, side, front, side, top, flat]
+            box.materials = surfaceMaterials(inst, base: [front, side, front, side, flat, flat])
             geoNode.geometry = box
         case .ball:
             let r = min(sx, sy, sz) / 2
@@ -209,6 +208,56 @@ enum SceneBuilder {
         m.diffuse.mipFilter = .linear
         m.diffuse.maxAnisotropy = 16
         return m
+    }
+
+    static func boxIndex(forNormalId face: Int) -> Int {
+        switch face {
+        case 0: return 1
+        case 1: return 4
+        case 2: return 0
+        case 3: return 3
+        case 4: return 5
+        default: return 2
+        }
+    }
+
+    static func surfaceMaterials(_ inst: Instance, base: [SCNMaterial]) -> [SCNMaterial] {
+        var mats = base
+        let size = inst.size
+        let dims: [(Double, Double)] = [(size.x, size.y), (size.z, size.y), (size.x, size.y),
+                                        (size.z, size.y), (size.x, size.z), (size.x, size.z)]
+        for child in inst.children where child.className == "Texture" || child.className == "Decal" {
+            let content = child["Texture"]?.stringValue ?? ""
+            if content.contains("textures/face") { continue }
+            let index = boxIndex(forNormalId: child["Face"]?.tokenValue ?? 5)
+            let tint = child["Color3"]?.colorValue ?? .white
+            let opacity = 1 - (child["Transparency"]?.numberValue ?? 0)
+            guard let img = RobloxAssetImages.image(for: content),
+                  let tile = RobloxAssetImages.composite(base: inst.color, texture: img, tint: tint, opacity: opacity) else {
+                if child.className == "Texture", index == 4, let fallback = topMaterial(for: inst, base: mats[index]) {
+                    mats[index] = fallback
+                }
+                continue
+            }
+            let m = mats[index].copy() as! SCNMaterial
+            m.diffuse.contents = tile
+            m.diffuse.mipFilter = .linear
+            m.diffuse.maxAnisotropy = 16
+            if child.className == "Texture" {
+                let su = max(0.01, child["StudsPerTileU"]?.numberValue ?? 2)
+                let sv = max(0.01, child["StudsPerTileV"]?.numberValue ?? 2)
+                let (w, h) = dims[index]
+                m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(w / su), Float(h / sv), 1)
+                m.diffuse.wrapS = .repeat
+                m.diffuse.wrapT = .repeat
+            } else {
+                m.diffuse.contentsTransform = SCNMatrix4Identity
+                m.diffuse.wrapS = .clamp
+                m.diffuse.wrapT = .clamp
+            }
+            mats[index] = m
+        }
+        return mats
     }
 
     static func topMaterial(for inst: Instance, base: SCNMaterial) -> SCNMaterial? {
